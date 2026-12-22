@@ -570,9 +570,16 @@ func (e *Chromium) NotifyParentWindowPositionChanged() error {
 }
 
 func (e *Chromium) Focus() {
+	// WM_SETFOCUS can arrive before the controller has been created.
+	if e.controller == nil {
+		return
+	}
 	err := e.controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
 	if err != nil {
-		e.errorCallback(err)
+		// MoveFocus can fail while the app is running normally, e.g. with
+		// E_INVALIDARG when the window is hidden or minimised. errorCallback
+		// would exit the process, and a missed focus request is not worth that.
+		log.Printf("[WebView2] Focus failed: %v", err)
 	}
 }
 
